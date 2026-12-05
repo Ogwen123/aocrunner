@@ -8,6 +8,8 @@ An executable to run and submit advent of code solutions written in python. The 
 5678
 ```
 
+Using the `raw` argument will not submit and just give stdout on Rust code only.
+
 ## Config
 Run `aocrunner setup` to run you through adding your Advent of Code cookie and the paths to your code.
 
