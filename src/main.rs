@@ -17,7 +17,8 @@ type ParseResult = Result<i32, <i32 as FromStr>::Err>;
 struct Ctx {
     cookies: String,
     year: String,
-    day: String
+    day: String,
+    raw: bool
 }
 
 pub struct RunResult {
@@ -77,7 +78,7 @@ fn submit(answer: String, part: &str, ctx: &Ctx) -> ResultType {
     }
 }
 
-fn run(args: Vec<String>, lang_provided: bool) {
+fn run(args: Vec<String>, language: Option<String>, raw: bool) {
     info!("Loading config.");
     let config: Config = match load_config() {
         Ok(res) => res,
@@ -123,7 +124,8 @@ fn run(args: Vec<String>, lang_provided: bool) {
     let ctx = Ctx {
         cookies: config.cookies.clone(),
         year: year.to_string(),
-        day: day.to_string()
+        day: day.to_string(),
+        raw
     };
 
     let mut output_result: Result<RunResult, String>;
@@ -131,7 +133,7 @@ fn run(args: Vec<String>, lang_provided: bool) {
     const PYTHON_MATCHES: [&str; 3] = ["python", "py", "p"];
     const RUST_MATCHES: [&str; 2] = ["rust", "r"];
 
-    if lang_provided == false {
+    if language.is_none() {
         if config.default == "python" {
             output_result = run_python(config, &ctx);
         } else if config.default == "rust" {
@@ -142,15 +144,21 @@ fn run(args: Vec<String>, lang_provided: bool) {
 
         }
     } else {
-        if PYTHON_MATCHES.contains(&args[3].to_lowercase().as_str()) {
+        let lang_str = language.unwrap();
+        let l = lang_str.as_str();
+        if PYTHON_MATCHES.contains(&l) {
             output_result = run_python(config, &ctx);
-        } else if RUST_MATCHES.contains(&args[3].to_lowercase().as_str()) {
+        } else if RUST_MATCHES.contains(&l) {
             output_result = run_rust(config, &ctx);
         } else {
             warning!("Could not read specified language, defaulting to python.");
             output_result = run_python(config, &ctx);
 
         }
+    }
+
+    if raw == true {
+        return
     }
 
     let run_result = match output_result {
@@ -212,9 +220,9 @@ fn main() {
                     return;
                 }
             };
-            
+
             old_config.cookies = args[2].clone();
-            
+
             match write_config(old_config) {
                 Ok(_) => success!("Updated cookie"),
                 Err(e) => {
@@ -223,11 +231,17 @@ fn main() {
                 }
             }
         } else {
-            run(args, false)
+            run(args, None, false)
         }
     } else if args.len() == 4 {
-        run(args, true);
+        if args[3] == "raw" {
+            run(args.clone(), None, true);
+        } else {
+            run(args.clone(), Some(args[3].to_string()), false);
+        }
+    } else if args.len() == 5 {
+        run(args.clone(), Some(args[3].to_string()), args[4] == "raw");
     } else {
-        fatal!("You provided too many inputs.Command syntax: 'aocrunner <year> <day> <optional: rust|python>")
+        fatal!("You provided an incorrect number of inputs.Command syntax: 'aocrunner <year> <day> <optional: rust|python> <optional:raw>")
     }
 }

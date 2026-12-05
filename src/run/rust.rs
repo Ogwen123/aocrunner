@@ -1,5 +1,5 @@
 use std::env::set_current_dir;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::time::Instant;
 use crate::{Ctx, RunResult};
 use crate::utils::config::Config;
@@ -7,7 +7,7 @@ use crate::utils::logger::{info};
 
 // run command example: rustc ./2017/1/main.rs --out-dir ./2017/1 && .\2017\1\main.exe
 pub fn run_rust(config: Config, ctx: &Ctx) -> Result<RunResult, String> {
-    info!("Running python code.");
+    info!("Running rust code.");
 
     let cwd_result = set_current_dir(config.rust_path);
     let _ = match cwd_result {
@@ -52,12 +52,20 @@ pub fn run_rust(config: Config, ctx: &Ctx) -> Result<RunResult, String> {
 
     now = Instant::now();
 
-    let raw_output = Command::new(format!(".\\{}\\{}\\main.exe", ctx.year, ctx.day))
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .expect("Failed to run solution.");
-
+    let mut command = Command::new(format!(".\\{}\\{}\\main.exe", ctx.year, ctx.day));
+        
+    let raw_output: Output;
+    
+    if ctx.raw {
+        let _ = command.status();
+        return Err(String::new())
+    } else {
+        raw_output = command.stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output()
+            .expect("Failed to run solution.");
+    }
+    
     let time_taken = now.elapsed().as_millis();
 
     let output_format_result = String::from_utf8(raw_output.stdout);
